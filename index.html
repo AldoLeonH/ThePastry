@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Panel de masas madre · Saint Latte</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg-soft: #111827;
+      --card: #020617;
+      --accent: #22c55e;
+      --accent-soft: #16a34a;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --danger: #ef4444;
+      --warning: #f97316;
+      --info: #eab308;
+      --success: #22c55e;
+      --border: #1f2937;
+      --radius-lg: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at top, #1f2937 0, #020617 60%);
+      color: var(--text);
+    }
+
+    header {
+      padding: 1.25rem 1.5rem 0.75rem;
+    }
+
+    .title {
+      font-size: 1.4rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+    }
+
+    .app {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 1rem 1.5rem;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin: 0.75rem 0 1rem;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: #020617;
+      color: var(--muted);
+      padding: 0.5rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-soft);
+      color: #f9fafb;
+      border-color: #22c55e33;
+    }
+
+    .panel {
+      display: none;
+      background: linear-gradient(135deg, #020617, #020617);
+      border-radius: 1.25rem;
+      border: 1px solid #1f2937;
+      padding: 1rem;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .panel-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .panel-desc {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    form .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 0.75rem;
+    }
+
+    label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 0.25rem;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 0.45rem 0.55rem;
+      border-radius: 10px;
+      border: 1px solid #1f2937;
+      background: #020617;
+      color: var(--text);
+      font-size: 0.85rem;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: 1px solid var(--accent-soft);
+      border-color: var(--accent-soft);
+    }
+
+    textarea {
+      min-height: 60px;
+      resize: vertical;
+    }
+
+    .field-row {
+      margin-bottom: 0.65rem;
+    }
+
+    .radio-row {
+      display: flex;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .radio-row label {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      border: none;
+      background: var(--accent-soft);
+      color: #f9fafb;
+      padding: 0.55rem 1.1rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      margin-top: 0.5rem;
+    }
+
+    .btn-primary:hover {
+      background: #16a34a;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.15rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      border: 1px solid #1f2937;
+      color: var(--muted);
+    }
+
+    .tag-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    .scrum-board {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin-top: 0.6rem;
+      overflow-x: auto;
+    }
+
+    @media (max-width: 900px) {
+      .scrum-board {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .scrum-board {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .scrum-column {
+      background: #020617;
+      border-radius: 1rem;
+      border: 1px solid #1f2937;
+      padding: 0.55rem;
+      min-height: 120px;
+    }
+
+    .scrum-column-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.4rem;
+    }
+
+    .scrum-column-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .scrum-count {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .ticket {
+      background: #020617;
+      border-radius: 0.9rem;
+      padding: 0.45rem 0.5rem;
+      margin-bottom: 0.4rem;
+      border: 1px solid #1f2937;
+      font-size: 0.8rem;
+    }
+
+    .ticket-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .ticket-title {
+      font-weight: 500;
+      font-size: 0.9rem;
+    }
+
+    .ticket-meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .ticket-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .status-select {
+      width: 100%;
+      font-size: 0.75rem;
+      padding: 0.25rem 0.4rem;
+      border-radius: 999px;
+    }
+
+    .badge-urgencia {
+      padding: 0.15rem 0.45rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      border: 1px solid transparent;
+    }
+
+    .urg-rojo {
+      border-color: var(--danger);
+      background: #7f1d1d;
+      color: #fecaca;
+    }
+
+    .urg-naranja {
+      border-color: var(--warning);
+      background: #7c2d12;
+      color: #fed7aa;
+    }
+
+    .urg-amarillo {
+      border-color: var(--info);
+      background: #78350f;
+      color: #fef3c7;
+    }
+
+    .urg-verde {
+      border-color: var(--success);
+      background: #064e3b;
+      color: #bbf7d0;
+    }
+
+    .urg-gris {
+      border-color: #4b5563;
+      background: #030712;
+      color: #9ca3af;
+    }
+
+    .two-cols {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      gap: 0.75rem;
+      margin-top: 0.5rem;
+    }
+
+    @media (max-width: 900px) {
+      .two-cols {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    th, td {
+      border-bottom: 1px solid #1f2937;
+      padding: 0.3rem 0.2rem;
+      text-align: left;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .stat-card {
+      border-radius: 0.9rem;
+      border: 1px solid #1f2937;
+      background: #020617;
+      padding: 0.55rem;
+      margin-bottom: 0.4rem;
+      font-size: 0.8rem;
+    }
+
+    .stat-title {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 0.2rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .stat-value {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .small-muted {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .list-compact {
+      margin: 0.25rem 0 0;
+      padding-left: 1rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      border: 1px solid #1f2937;
+      font-size: 0.75rem;
+      margin: 0.08rem;
+    }
+    .scrum-column.scrum-column-over {
+  border-color: var(--accent-soft);
+  box-shadow: 0 0 0 1px var(--accent-soft);
+}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="app-header">
+      <div class="title">Panel de masas madre · Saint Latte</div>
+      <div class="subtitle">
+        Control de pedidos, costos y progreso de hogazas (GitHub Pages + Google Sheets).
+      </div>
+    </div>
+  </header>
+  <main class="app">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="pedidos">Pedidos</button>
+      <button class="tab-btn" data-tab="progreso">Progreso (Scrum)</button>
+      <button class="tab-btn" data-tab="costos">Costos</button>
+      <button class="tab-btn" data-tab="stats">Historial / Stats</button>
+    </div>
+
+    <section class="panel active" id="panel-pedidos">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Registro de pedidos</div>
+          <div class="panel-desc">Captura de pedidos de hogazas con masa madre.</div>
+        </div>
+        <span class="tag">
+          <span class="tag-dot"></span>
+          Nuevo pedido
+        </span>
+      </div>
+
+      <form id="pedido-form">
+        <div class="grid">
+          <div class="field-row">
+            <label>Nombre del pedido / cliente</label>
+            <input type="text" id="nombrePedido" required>
+          </div>
+
+          <div class="field-row">
+            <label>Número de teléfono</label>
+            <input type="tel" id="telefono" required>
+          </div>
+
+          <div class="field-row">
+            <label>Fecha de entrega</label>
+            <input type="date" id="fechaEntrega" required>
+          </div>
+
+          <div class="field-row">
+            <label>Número de hogazas</label>
+            <input type="number" id="numHogazas" min="1" value="1" required>
+          </div>
+
+          <div class="field-row">
+            <label>Tipo de masa</label>
+            <select id="tipoMasa" required>
+              <option value="blanca">Blanca (normal)</option>
+              <option value="integral">Integral</option>
+            </select>
+          </div>
+
+          <div class="field-row">
+            <label>¿Mismo tipo o diferentes tipos?</label>
+            <div class="radio-row">
+              <label>
+                <input type="radio" name="tipoConjunto" value="mismo" checked>
+                Todas las hogazas del mismo tipo
+              </label>
+              <label>
+                <input type="radio" name="tipoConjunto" value="diferente">
+                Diferentes tipos
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div id="bloque-mismo-tipo" class="field-row">
+          <label>Subtipo (sabor)</label>
+          <select id="subtipo">
+            <option value="ajo-finas-hierbas">Ajo con finas hierbas</option>
+            <option value="semillas">Semillas</option>
+            <option value="linaza">Linaza</option>
+            <option value="vino-arandanos">Vino tinto y arándanos</option>
+            <option value="arandano-nuez">Arándano y nuez</option>
+            <option value="natural">Natural</option>
+            <option value="personalizado">Personalizado (especificar abajo)</option>
+          </select>
+        </div>
+
+        <div id="bloque-diferentes-tipos" class="field-row" style="display:none;">
+          <label>Describe los tipos (ej. 2 natural, 1 ajo, 1 arándano)</label>
+          <textarea id="subtiposTexto" placeholder="Escribe cómo se reparten las hogazas por tipo."></textarea>
+        </div>
+
+        <div class="field-row">
+          <label>Personalización / notas</label>
+          <textarea id="notas" placeholder="Ej. sin tanta acidez, marcar con inicial, etc."></textarea>
+        </div>
+
+        <button type="submit" class="btn-primary">Guardar pedido</button>
+      </form>
+    </section>
+
+    <section class="panel" id="panel-progreso">
+      
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Progreso de pedidos (Scrum)</div>
+          <div class="panel-desc">Mueve los pedidos entre columnas según el estado.</div>
+        </div>
+      </div>
+
+      <div class="scrum-board" id="scrum-board"></div>
+      <div style="margin-bottom: 0.75rem; text-align: right;">
+  <button id="btn-limpiar-entregados" class="btn-primary" style="background:#7f1d1d;">
+    Limpiar entregados
+  </button>
+</div>
+    </section>
+
+    <section class="panel" id="panel-costos">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Costos por tipo de hogaza</div>
+          <div class="panel-desc">
+            Modifica los costos unitarios (por hogaza) para tus tipos principales.
+          </div>
+        </div>
+      </div>
+
+      <div class="two-cols">
+        <div>
+          <table>
+            <thead>
+              <tr>
+                <th>Subtipo</th>
+                <th>Costo por pieza ($)</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-costos-body"></tbody>
+          </table>
+          <button id="btn-guardar-costos" class="btn-primary">Guardar costos</button>
+        </div>
+        <div>
+          <div class="stat-card">
+            <div class="stat-title">Nota</div>
+            <div class="small-muted">
+              Estos costos se usan solo para referencia interna y cálculo rápido
+              de ventas totales. Puedes cambiarlos cuando suban insumos.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-stats">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Historial y estadísticas</div>
+          <div class="panel-desc">Pedidos acumulados, más pedido y qué debes empezar hoy.</div>
+        </div>
+      </div>
+
+      <div class="two-cols">
+        <div>
+          <div class="stat-card">
+            <div class="stat-title">Total de hogazas vendidas</div>
+            <div class="stat-value" id="stat-total-hogazas">0</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-title">Subtipo más pedido</div>
+            <div class="stat-value" id="stat-mas-pedido">—</div>
+            <div class="small-muted" id="stat-mas-pedido-detalle"></div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-title">Resumen por subtipo</div>
+            <div id="stat-resumen-subtipos" class="small-muted">
+              Aún no hay pedidos.
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="stat-card">
+            <div class="stat-title">Pedidos que debes empezar hoy</div>
+            <div class="small-muted">
+              (Fecha inicio = fecha de entrega − 1 día)
+            </div>
+            <ul id="lista-empezar-hoy" class="list-compact"></ul>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-title">Pedidos próximos</div>
+            <ul id="lista-proximos" class="list-compact"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Asegúrate de tener estos archivos en el mismo directorio en GitHub Pages -->
+<!-- Firebase SDK (versión compat, sencilla) -->
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+
+<!-- Tu configuración e inicialización   -->
+<script src="config.js"></script>
+
+<!-- Lógica de la app -->
+<script src="app.js"></script>
+
+</body>
+</html>
