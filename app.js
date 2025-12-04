@@ -20,10 +20,18 @@ const SUBTIPOS_DEFAULT = [
 ];
 
 // Estado en memoria (frontend)
+
 let pedidos = [];
-let costosSubtipos = {}; // {idSubtipo: {nombre, costo}}
-let draggedPedidoId = null; // id del pedido que se está arrastrando
-let pedidosListenerInitialized = false; // para no registrar el listener dos veces
+let costosSubtipos = {};
+let draggedPedidoId = null;
+let pedidosListenerInitialized = false;
+
+// Detectar si es dispositivo táctil (iPad, cel, etc.)
+const isTouchDevice =
+  "ontouchstart" in window ||
+  navigator.maxTouchPoints > 0 ||
+  navigator.msMaxTouchPoints > 0;
+
 
 // --------- Helpers de fecha ---------
 
@@ -305,39 +313,42 @@ function renderScrumBoard() {
     colDiv.className = "scrum-column";
     colDiv.dataset.estadoId = col.id;
 
-    // Zona de drop: permitir arrastrar encima de la columna
-    colDiv.addEventListener("dragover", (e) => {
-      e.preventDefault(); // necesario para permitir drop
-      colDiv.classList.add("scrum-column-over");
-    });
+    // Drag & drop SOLO en desktop (no touch)
+    if (!isTouchDevice) {
+      colDiv.addEventListener("dragover", (e) => {
+        e.preventDefault(); // necesario para permitir drop
+        colDiv.classList.add("scrum-column-over");
+      });
 
-    colDiv.addEventListener("dragleave", () => {
-      colDiv.classList.remove("scrum-column-over");
-    });
+      colDiv.addEventListener("dragleave", () => {
+        colDiv.classList.remove("scrum-column-over");
+      });
 
-    colDiv.addEventListener("drop", async (e) => {
-      e.preventDefault();
-      colDiv.classList.remove("scrum-column-over");
-      if (!draggedPedidoId) return;
+      colDiv.addEventListener("drop", async (e) => {
+        e.preventDefault();
+        colDiv.classList.remove("scrum-column-over");
+        if (!draggedPedidoId) return;
 
-      const nuevoEstado = col.id;
+        const nuevoEstado = col.id;
 
-      try {
-        await db.collection("pedidos").doc(draggedPedidoId).update({
-          estado: nuevoEstado
-        });
+        try {
+          await db.collection("pedidos").doc(draggedPedidoId).update({
+            estado: nuevoEstado
+          });
 
-        const pedido = pedidos.find(p => p.id === draggedPedidoId);
-        if (pedido) pedido.estado = nuevoEstado;
+          const pedido = pedidos.find(p => p.id === draggedPedidoId);
+          if (pedido) pedido.estado = nuevoEstado;
 
-        draggedPedidoId = null;
-        renderScrumBoard(); // repintar columnas
-        renderStats();      // por si quieres que stats dependan del estado
-      } catch (error) {
-        console.error("Error al mover ticket:", error);
-        alert("No se pudo cambiar el estado del pedido.");
-      }
-    });
+          draggedPedidoId = null;
+          // onSnapshot se encarga de refrescar, pero por si acaso:
+          renderScrumBoard();
+          renderStats();
+        } catch (error) {
+          console.error("Error al mover ticket:", error);
+          alert("No se pudo cambiar el estado del pedido.");
+        }
+      });
+    }
 
     const count = (pedidosPorEstado[col.id] || []).length;
 
@@ -353,19 +364,6 @@ function renderScrumBoard() {
       const ticket = document.createElement("div");
       ticket.className = "ticket";
 
-      // Hacerlo arrastrable
-      ticket.draggable = true;
-      ticket.dataset.pedidoId = p.id;
-
-      ticket.addEventListener("dragstart", (e) => {
-        draggedPedidoId = p.id;
-        e.dataTransfer.effectAllowed = "move";
-      });
-
-      ticket.addEventListener("dragend", () => {
-        draggedPedidoId = null;
-      });
-
       const dias = diffEnDiasDesdeHoy(p.fechaEntrega);
       const urgenciaClase = getUrgenciaClase(dias);
       const badgeTexto =
@@ -374,6 +372,24 @@ function renderScrumBoard() {
         `En ${dias} d`;
 
       const subtipoNombre = getSubtipoNombreDesdePedido(p);
+
+      // --- Comportamiento distinto según dispositivo ---
+
+      if (!isTouchDevice) {
+        // 🖥 Desktop: drag & drop
+
+        ticket.draggable = true;
+        ticket.dataset.pedidoId = p.id;
+
+        ticket.addEventListener("dragstart", (e) => {
+          draggedPedidoId = p.id;
+          e.dataTransfer.effectAllowed = "move";
+        });
+
+        ticket.addEventListener("dragend", () => {
+          draggedPedidoId = null;
+        });
+      }
 
       ticket.innerHTML = `
         <div class="ticket-header">
@@ -394,13 +410,44 @@ function renderScrumBoard() {
       telefonoSpan.className = "small-muted";
       telefonoSpan.textContent = p.telefono || "";
 
-      // Texto guía en vez de select
-      const hint = document.createElement("div");
-      hint.className = "small-muted";
-      hint.textContent = "Arrastra a otra columna para cambiar el estado";
-
       footer.appendChild(telefonoSpan);
-      footer.appendChild(hint);
+
+      if (!isTouchDevice) {
+        // 🖥 Desktop: texto de ayuda para arrastrar
+        const hint = document.createElement("div");
+        hint.className = "small-muted";
+        hint.textContent = "Arrastra a otra columna para cambiar el estado";
+        footer.appendChild(hint);
+      } else {
+        // 📱 Móvil / iPad: selector rápido de estado
+        const select = document.createElement("select");
+        select.className = "status-select";
+
+        ESTADOS.forEach(e => {
+          const opt = document.createElement("option");
+          opt.value = e.id;
+          opt.textContent = e.label;
+          if (e.id === (p.estado || "pendiente")) opt.selected = true;
+          select.appendChild(opt);
+        });
+
+        select.addEventListener("change", async (ev) => {
+          const nuevoEstado = ev.target.value;
+          try {
+            await db.collection("pedidos").doc(p.id).update({ estado: nuevoEstado });
+            p.estado = nuevoEstado;
+            // onSnapshot actualizará igual, pero reforzamos
+            renderScrumBoard();
+            renderStats();
+          } catch (error) {
+            console.error("Error al actualizar estado (móvil):", error);
+            alert("No se pudo actualizar el estado.");
+            ev.target.value = p.estado || "pendiente";
+          }
+        });
+
+        footer.appendChild(select);
+      }
 
       ticket.appendChild(footer);
       colDiv.appendChild(ticket);
@@ -409,6 +456,7 @@ function renderScrumBoard() {
     board.appendChild(colDiv);
   });
 }
+
 
 // --------- Stats & Historial ---------
 
