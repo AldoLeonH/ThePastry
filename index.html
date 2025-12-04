@@ -404,17 +404,57 @@
   border-color: var(--accent-soft);
   box-shadow: 0 0 0 1px var(--accent-soft);
 }
+    .app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.logo-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 30% 20%, #f9fafb, #e5e7eb 40%, #d1d5db 100%);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(15, 23, 42, 0.7);
+}
+
+.logo-img {
+  max-width: 70%;
+  max-height: 70%;
+  display: block;
+}
+
+@media (max-width: 600px) {
+  .title {
+    font-size: 1.1rem;
+  }
+  .logo-wrap {
+    width: 40px;
+    height: 40px;
+  }
+}
+
   </style>
 </head>
 <body>
   <header>
-    <div class="app-header">
-      <div class="title">Panel de masas madre · Saint Latte</div>
+  <div class="app-header">
+    <div class="logo-wrap">
+      <img src="ThePastrylogo.png" alt="The Pastry" class="logo-img">
+    </div>
+    <div>
+      <div class="title">THE PASTRY - CONTROL PANEL</div>
       <div class="subtitle">
-        Control de pedidos, costos y progreso de hogazas (GitHub Pages + Google Sheets).
+        Control de pedidos, costos y progreso de hogazas (Saint Latte × The Pastry).
       </div>
     </div>
-  </header>
+  </div>
+</header>
   <main class="app">
     <div class="tabs">
       <button class="tab-btn active" data-tab="pedidos">Pedidos</button>
